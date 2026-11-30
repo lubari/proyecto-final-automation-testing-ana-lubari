@@ -1,11 +1,15 @@
 """Page Object para la página de catálogo/inventario de SauceDemo."""
 
+import logging
+
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from pages.cart_page import CartPage
+
+logger = logging.getLogger("pages.inventory")
 
 
 class InventoryPage:
@@ -46,7 +50,9 @@ class InventoryPage:
 
     def obtener_cantidad_productos(self):
         """Retorna la cantidad total de productos listados en el catálogo."""
-        return len(self.obtener_productos())
+        cantidad = len(self.obtener_productos())
+        logger.info("Cantidad de productos en catálogo: %d", cantidad)
+        return cantidad
 
     def obtener_nombre_primer_producto(self):
         """Retorna el nombre del primer producto del catálogo."""
@@ -80,6 +86,7 @@ class InventoryPage:
 
     def agregar_producto(self, nombre):
         """Agrega al carrito el producto indicado por nombre y retorna self para chaining."""
+        logger.info("Agregando producto al carrito por nombre: '%s'", nombre)
         productos = self.obtener_productos()
         for producto in productos:
             nombre_producto = producto.find_element(*self._ITEM_NAME).text
@@ -96,6 +103,7 @@ class InventoryPage:
 
     def agregar_producto_por_xpath(self, xpath_boton):
         """Agrega un producto al carrito usando el XPath del botón y retorna self."""
+        logger.info("Agregando producto al carrito por XPath: %s", xpath_boton)
         self.wait.until(EC.element_to_be_clickable((By.XPATH, xpath_boton))).click()
         return self
 
@@ -107,6 +115,7 @@ class InventoryPage:
 
     def ir_al_carrito(self):
         """Navega a la página del carrito y retorna una instancia de CartPage."""
+        logger.info("Navegando a la página del carrito")
         self.wait.until(EC.element_to_be_clickable(self._CART_LINK)).click()
         return CartPage(self.driver)
 
@@ -114,6 +123,7 @@ class InventoryPage:
         """Abre el menú lateral, cierra sesión y retorna una instancia de LoginPage."""
         from pages.login_page import LoginPage
 
+        logger.info("Cerrando sesión desde el menú lateral")
         self.wait.until(EC.element_to_be_clickable(self._MENU_BUTTON)).click()
         self.wait.until(EC.element_to_be_clickable(self._LOGOUT_LINK)).click()
         return LoginPage(self.driver)

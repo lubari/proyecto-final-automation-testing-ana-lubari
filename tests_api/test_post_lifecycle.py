@@ -1,4 +1,4 @@
-"""Test E2E del ciclo de vida CRUD (POST, PATCH, DELETE) sobre /posts."""
+"""Tests de API sobre JSONPlaceholder: GET (200/404) y ciclo E2E CRUD (POST, PATCH, DELETE)."""
 
 import pytest
 from faker import Faker
@@ -6,6 +6,7 @@ from faker import Faker
 from utils.api_utils import (
     JSONPLACEHOLDER_BASE_URL,
     delete_request,
+    get_request,
     patch_request,
     post_request,
 )
@@ -14,9 +15,45 @@ MAX_RESPONSE_TIME_SECONDS = 5.0
 
 
 @pytest.mark.api
+@pytest.mark.smoke
+def test_obtener_lista_posts_exitoso():
+    """Valida GET /posts retornando 200, esquema esperado, tipos y tiempo de respuesta."""
+    response = get_request("posts", base_url=JSONPLACEHOLDER_BASE_URL)
+
+    assert response.status_code == 200, (
+        f"GET /posts: esperado 200, recibido {response.status_code}"
+    )
+    assert response.elapsed.total_seconds() < MAX_RESPONSE_TIME_SECONDS
+
+    posts = response.json()
+    assert isinstance(posts, list) and len(posts) > 0, "La lista de posts está vacía"
+
+    primer_post = posts[0]
+    for clave in ("userId", "id", "title", "body"):
+        assert clave in primer_post, f"Falta la clave '{clave}' en el post"
+    assert isinstance(primer_post["id"], int)
+    assert isinstance(primer_post["userId"], int)
+    assert isinstance(primer_post["title"], str) and primer_post["title"]
+    assert isinstance(primer_post["body"], str) and primer_post["body"]
+
+
+@pytest.mark.api
+@pytest.mark.regression
+def test_obtener_post_inexistente_retorna_404():
+    """Escenario negativo: valida que GET /posts/999999 retorne 404 y objeto vacío."""
+    response = get_request("posts/999999", base_url=JSONPLACEHOLDER_BASE_URL)
+
+    assert response.status_code == 404, (
+        f"GET /posts/999999: esperado 404, recibido {response.status_code}"
+    )
+    assert response.elapsed.total_seconds() < MAX_RESPONSE_TIME_SECONDS
+    assert response.json() == {}
+
+
+@pytest.mark.api
 @pytest.mark.e2e
 def test_post_lifecycle_crud():
-    """Valida el ciclo completo POST -> PATCH -> DELETE con asserts de esquema, tipo y tiempo."""
+    """Valida el ciclo encadenado POST -> PATCH -> DELETE con asserts de esquema, tipo y tiempo."""
     fake = Faker("es_ES")
     titulo_inicial = fake.sentence(nb_words=5)
     cuerpo_inicial = fake.paragraph(nb_sentences=2)
@@ -52,7 +89,7 @@ def test_post_lifecycle_crud():
 
     post_id = post_body["id"]
 
-    # 2. PATCH /posts/{id} — Actualizar título
+    # 2. PATCH /posts/{id} — Actualizar título encadenando el ID creado
     titulo_actualizado = "Título actualizado por QA"
     patch_response = patch_request(
         f"posts/{post_id}",

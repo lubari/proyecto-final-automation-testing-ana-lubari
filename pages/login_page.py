@@ -1,9 +1,13 @@
 """Page Object para la página de inicio de sesión de SauceDemo."""
 
+import logging
+
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
+
+logger = logging.getLogger("pages.login")
 
 
 class LoginPage:
@@ -23,11 +27,13 @@ class LoginPage:
 
     def abrir_pagina(self):
         """Navega a la URL de login de SauceDemo y retorna self para chaining."""
+        logger.info("Abriendo página de login: %s", self.URL)
         self.driver.get(self.URL)
         return self
 
     def ingresar_usuario(self, usuario):
         """Limpia e ingresa el nombre de usuario en el formulario."""
+        logger.info("Ingresando usuario: '%s'", usuario)
         campo_usuario = self.wait.until(
             EC.visibility_of_element_located(self._USERNAME_INPUT)
         )
@@ -37,6 +43,7 @@ class LoginPage:
 
     def ingresar_password(self, password):
         """Limpia e ingresa la contraseña en el formulario."""
+        logger.info("Ingresando contraseña (longitud=%d)", len(password))
         campo_password = self.wait.until(
             EC.visibility_of_element_located(self._PASSWORD_INPUT)
         )
@@ -46,6 +53,7 @@ class LoginPage:
 
     def hacer_click_login(self):
         """Hace clic en el botón de inicio de sesión."""
+        logger.info("Haciendo clic en el botón Login")
         self.wait.until(EC.element_to_be_clickable(self._LOGIN_BUTTON)).click()
         return self
 
@@ -54,6 +62,7 @@ class LoginPage:
         texto_error = self.wait.until(
             EC.visibility_of_element_located(self._ERROR_MESSAGE)
         )
+        logger.info("Mensaje de error visible en login: '%s'", texto_error.text)
         return texto_error.text
 
     def login(self, usuario, password):
