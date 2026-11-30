@@ -26,11 +26,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run UI (SauceDemo) & API (JSONPlaceholder) tests
+      - name: Run UI (SauceDemo), API (JSONPlaceholder) & BDD (Behave) tests
         env:
           CI: "true"
           HEADLESS: "true"
-        run: pytest tests/ tests_api/test_post_lifecycle.py
+        run: pytest tests/ tests_api/test_post_lifecycle.py tests_behave/
 
       - name: Upload HTML report and screenshots
         if: always()
